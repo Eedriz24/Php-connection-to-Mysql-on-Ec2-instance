@@ -1,0 +1,130 @@
+---
+- name: Install Apache and PHP
+  hosts: webserver
+  become: yes
+  become_method: sudo
+
+  tasks:
+
+    # -----------------------------------------------
+    # Update apt cache first
+    # -----------------------------------------------
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+      become: yes
+
+    # -----------------------------------------------
+    # Upgrade all packages
+    # -----------------------------------------------
+    - name: Upgrade all packages
+      apt:
+        upgrade: yes
+      become: yes
+
+    # -----------------------------------------------
+    # Install Apache
+    # -----------------------------------------------
+    - name: Install Apache
+      apt:
+        name: apache2
+        state: present
+        update_cache: yes
+      become: yes
+
+    # -----------------------------------------------
+    # Verify Apache binary exists before starting
+    # -----------------------------------------------
+    - name: Check Apache is installed
+      command: which apache2
+      register: apache_check
+      ignore_errors: yes
+
+    - name: Print Apache check result
+      debug:
+        msg: "Apache found at: {{ apache_check.stdout }}"
+
+    # -----------------------------------------------
+    # Start and enable Apache
+    # -----------------------------------------------
+    - name: Start and enable Apache service
+      service:
+        name: apache2
+        state: started
+        enabled: yes
+      become: yes
+
+    # -----------------------------------------------
+    # Install PHP and extensions
+    # -----------------------------------------------
+    - name: Install PHP and extensions
+      apt:
+        name:
+          - php
+          - php-cli
+          - php-common
+          - php-mysql
+          - php-xml
+          - php-curl
+          - php-mbstring
+          - php-zip
+          - php-gd
+          - libapache2-mod-php
+        state: present
+        update_cache: yes
+      become: yes
+
+    # -----------------------------------------------
+    # Restart Apache after PHP install
+    # -----------------------------------------------
+    - name: Restart Apache after PHP install
+      service:
+        name: apache2
+        state: restarted
+      become: yes
+
+    # -----------------------------------------------
+    # Create PHP info test page
+    # -----------------------------------------------
+    - name: Create PHP info test page
+      copy:
+        content: "<?php phpinfo(); ?>"
+        dest: /var/www/html/info.php
+        owner: www-data
+        group: www-data
+        mode: "0644"
+      become: yes
+
+    # -----------------------------------------------
+    # Create sample index page
+    # -----------------------------------------------
+    - name: Create sample index page
+      copy:
+        content: |
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>Apache and PHP Server</title>
+          </head>
+          <body>
+            <h1>Apache and PHP installed successfully!</h1>
+            <p>Server is up and running.</p>
+          </body>
+          </html>
+        dest: /var/www/html/index.html
+        owner: www-data
+        group: www-data
+        mode: "0644"
+      become: yes
+
+  # -----------------------------------------------
+  # Handlers
+  # -----------------------------------------------
+  handlers:
+    - name: Restart Apache
+      service:
+        name: apache2
+        state: restarted
+      become: yes
+  
